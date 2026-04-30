@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doomsday Tracker - Global Threat Monitor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        doom: {
+                            bg: '#0a0a0a',
+                            card: '#111111',
+                            border: '#1a1a1a',
+                            text: '#e0e0e0',
+                            neon: '#00ff41',
+                            danger: '#ff0040',
+                            warning: '#ff9500',
+                            concern: '#ffcc00',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --neon-green: #00ff41;
+            --neon-green-glow: rgba(0, 255, 65, 0.4);
+            --neon-red: #ff0040;
+            --neon-red-glow: rgba(255, 0, 64, 0.4);
+            --neon-yellow: #ffcc00;
+            --neon-yellow-glow: rgba(255, 204, 0, 0.4);
+            --neon-orange: #ff9500;
+            --neon-orange-glow: rgba(255, 149, 0, 0.4);
+        }
+
+        /* Scalable neon border effect */
+        .neon-border {
+            position: relative;
+            border: 2px solid var(--neon-green);
+            box-shadow:
+                0 0 5px var(--neon-green),
+                0 0 10px var(--neon-green-glow),
+                inset 0 0 5px var(--neon-green-glow);
+            transition: all 0.3s ease;
+        }
+
+        .neon-border-red {
+            border-color: var(--neon-red);
+            box-shadow:
+                0 0 5px var(--neon-red),
+                0 0 10px var(--neon-red-glow),
+                inset 0 0 5px var(--neon-red-glow);
+        }
+
+        .neon-border-yellow {
+            border-color: var(--neon-yellow);
+            box-shadow:
+                0 0 5px var(--neon-yellow),
+                0 0 10px var(--neon-yellow-glow),
+                inset 0 0 5px var(--neon-yellow-glow);
+        }
+
+        .neon-border-orange {
+            border-color: var(--neon-orange);
+            box-shadow:
+                0 0 5px var(--neon-orange),
+                0 0 10px var(--neon-orange-glow),
+                inset 0 0 5px var(--neon-orange-glow);
+        }
+
+        .neon-text {
+            color: var(--neon-green);
+            text-shadow: 0 0 10px var(--neon-green-glow);
+        }
+
+        .neon-text-red {
+            color: var(--neon-red);
+            text-shadow: 0 0 10px var(--neon-red-glow);
+        }
+
+        .neon-text-yellow {
+            color: var(--neon-yellow);
+            text-shadow: 0 0 10px var(--neon-yellow-glow);
+        }
+
+        .neon-text-orange {
+            color: var(--neon-orange);
+            text-shadow: 0 0 10px var(--neon-orange-glow);
+        }
+
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+        }
+
+        .nav-btn.active {
+            background: linear-gradient(135deg, #00ff41 0%, #00cc33 100%);
+            color: #000;
+            font-weight: bold;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            transition: transform 0.2s;
+        }
+
+        .pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* Two column split for Resources & Population */
+        .split-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .split-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Gauge styling for volcano alert levels */
+        .gauge {
+            width: 200px;
+            height: 100px;
+            position: relative;
+            margin: 0 auto;
+        }
+
+        .gauge-bg {
+            stroke: #1a1a1a;
+            stroke-width: 20;
+        }
+
+        .gauge-fill {
+            stroke: var(--neon-green);
+            stroke-width: 20;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease, stroke 0.5s ease;
+        }
+    </style>
+</head>
+<body class="bg-doom-bg text-doom-text min-h-screen">
+    <!-- Header -->
+    <header class="bg-doom-card border-b-2 border-doom-neon sticky top-0 z-50 backdrop-blur-sm bg-opacity-95 neon-border">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 bg-gradient-to-br from-red-600 to-orange-600 rounded-lg flex items-center justify-center neon-border-red">
+                        <span class="text-2xl">☢️</span>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold neon-text">DOOMSDAY TRACKER</h1>
+                        <p class="text-sm text-gray-400">Global Threat Monitoring System</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <div id="status-indicator" class="flex items-center space-x-2">
+                        <div class="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+                        <span class="text-sm text-gray-400">Live</span>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-sm text-gray-400">Last Updated</div>
+                        <div id="last-update" class="text-sm font-mono neon-text">--:--:--</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="bg-doom-card border-b border-doom-border sticky top-[88px] z-40 backdrop-blur-sm bg-opacity-95">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex flex-wrap gap-2">
+                <button onclick="showPage('climate')" class="nav-btn px-4 py-2 rounded bg-doom-card border border-doom-border text-gray-400 hover:text-white hover:border-doom-neon transition active">
+                    🌡️ Climate
+                </button>
+                <button onclick="showPage('disease')" class="nav-btn px-4 py-2 rounded bg-doom-card border border-doom-border text-gray-400 hover:text-white hover:border-doom-neon transition">
+                    🦠 Disease
+                </button>
+                <button onclick="showPage('resources-population')" class="nav-btn px-4 py-2 rounded bg-doom-card border border-doom-border text-gray-400 hover:text-white hover:border-doom-neon transition">
+                    ⚡👥 Resources & Population
+                </button>
+                <button onclick="showPage('wastage')" class="nav-btn px-4 py-2 rounded bg-doom-card border border-doom-border text-gray-400 hover:text-white hover:border-doom-neon transition">
+                    🗑️ Wastage
+                </button>
+                <button onclick="showPage('catastrophe')" class="nav-btn px-4 py-2 rounded bg-doom-card border border-doom-border text-gray-400 hover:text-white hover:border-doom-neon transition">
+                    ☢️ Catastrophe
+                </button>
+                <button onclick="showPage('natural-disasters')" class="nav-btn px-4 py-2 rounded bg-doom-card border border-doom-border text-gray-400 hover:text-white hover:border-doom-neon transition">
+                    🌋 Natural Disasters
+                </button>
+                <button onclick="showPage('consensus')" class="nav-btn px-4 py-2 rounded bg-doom-card border border-doom-border text-gray-400 hover:text-white hover:border-doom-neon transition">
+                    ⚖️ Consensus
+                </button>
+                <button onclick="showPage('sources')" class="nav-btn px-4 py-2 rounded bg-doom-card border border-doom-border text-gray-400 hover:text-white hover:border-doom-neon transition">
+                    📚 Sources
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+
+        <!-- Climate Page -->
+        <section id="page-climate" class="page-section active">
+            <h2 class="text-3xl font-bold neon-text mb-6">🌡️ Climate Metrics</h2>
+            <div id="climate-metrics" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                <!-- Climate metrics will be loaded here -->
+            </div>
+        </section>
+
+        <!-- Disease Page -->
+        <section id="page-disease" class="page-section">
+            <h2 class="text-3xl font-bold neon-text mb-6">🦠 Disease Metrics</h2>
+
+            <!-- Stock Context (Example: Pfizer) -->
+            <div class="mb-8">
+                <h3 class="text-xl font-bold text-white mb-4">Market Context (Example)</h3>
+                <div id="disease-stocks" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Stock data will be loaded here -->
+                </div>
+            </div>
+
+            <div id="disease-metrics" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                <!-- Disease metrics will be loaded here -->
+            </div>
+        </section>
+
+        <!-- Resources & Population Page (Merged, Split Layout) -->
+        <section id="page-resources-population" class="page-section">
+            <h2 class="text-3xl font-bold neon-text mb-6">⚡👥 Resources & Population</h2>
+            <div class="split-layout">
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-4">⚡ Resources</h3>
+                    <div id="resources-metrics" class="grid grid-cols-1 gap-4">
+                        <!-- Resources metrics will be loaded here -->
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-bold text-white mb-4">👥 Population</h3>
+                    <div id="population-metrics" class="grid grid-cols-1 gap-4">
+                        <!-- Population metrics will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Wastage Page -->
+        <section id="page-wastage" class="page-section">
+            <h2 class="text-3xl font-bold neon-text mb-6">🗑️ Wastage Metrics</h2>
+            <div id="wastage-metrics" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                <!-- Wastage metrics will be loaded here -->
+            </div>
+            <div id="wastage-empty" class="text-center py-12 text-gray-500">
+                <div class="text-6xl mb-4">🗑️</div>
+                <div class="text-xl">No wastage metrics available yet</div>
+                <div class="text-sm mt-2">Wastage tracking will be added in future updates</div>
+            </div>
+        </section>
+
+        <!-- Catastrophe Page -->
+        <section id="page-catastrophe" class="page-section">
+            <h2 class="text-3xl font-bold neon-text mb-6">☢️ Catastrophe Metrics</h2>
+            <div id="catastrophe-metrics" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                <!-- Catastrophe metrics will be loaded here -->
+            </div>
+        </section>
+
+        <!-- Natural Disasters Page -->
+        <section id="page-natural-disasters" class="page-section">
+            <h2 class="text-3xl font-bold neon-text mb-6">🌋 Natural Disasters</h2>
+
+            <!-- Supervolcano Alert Levels (Gauges) -->
+            <div class="mb-8">
+                <h3 class="text-xl font-bold text-white mb-4">🌋 Supervolcano Alert Levels</h3>
+                <div id="volcano-gauges" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Volcano gauges will be loaded here -->
+                </div>
+            </div>
+
+            <div id="disasters-metrics" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                <!-- Natural disaster metrics will be loaded here -->
+            </div>
+        </section>
+
+        <!-- Consensus Page -->
+        <section id="page-consensus" class="page-section">
+            <h2 class="text-3xl font-bold neon-text mb-6">⚖️ Consensus & Analysis</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Box 1: Poll -->
+                <div class="bg-doom-card neon-border rounded-lg p-6 min-h-[300px]">
+                    <h3 class="text-xl font-bold text-white mb-4">📊 Community Poll</h3>
+                    <div class="text-gray-500 text-center py-12">
+                        <div class="text-4xl mb-2">📊</div>
+                        <div>Poll widget will be added here</div>
+                    </div>
+                </div>
+
+                <!-- Box 2: Institutional Releases -->
+                <div class="bg-doom-card neon-border rounded-lg p-6 min-h-[300px]">
+                    <h3 class="text-xl font-bold text-white mb-4">🏛️ Institutional Releases</h3>
+                    <div id="institutional-releases" class="space-y-4">
+                        <div class="text-gray-500 text-center py-12">
+                            <div class="text-4xl mb-2">🏛️</div>
+                            <div>Institutional data (e.g., thebulletin.org) will be added here</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Box 3: Live Camera Feed -->
+                <div class="bg-doom-card neon-border rounded-lg p-6 min-h-[300px]">
+                    <h3 class="text-xl font-bold text-white mb-4">📹 Live Feed</h3>
+                    <div class="text-gray-500 text-center py-12">
+                        <div class="text-4xl mb-2">📹</div>
+                        <div>Live camera feed placeholder</div>
+                        <div class="text-sm mt-2">(Will load from OBS URL source)</div>
+                    </div>
+                </div>
+
+                <!-- Box 4: Reserved -->
+                <div class="bg-doom-card neon-border rounded-lg p-6 min-h-[300px]">
+                    <h3 class="text-xl font-bold text-white mb-4">📌 Reserved</h3>
+                    <div class="text-gray-500 text-center py-12">
+                        <div class="text-4xl mb-2">📌</div>
+                        <div>Reserved for future content</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sources Page -->
+        <section id="page-sources" class="page-section">
+            <h2 class="text-3xl font-bold neon-text mb-6">📚 Sources & Methodology</h2>
+            <div class="bg-doom-card neon-border rounded-lg p-6">
+                <div class="text-gray-500 text-center py-12">
+                    <div class="text-6xl mb-4">📚</div>
+                    <div class="text-xl">Sources documentation will be added here</div>
+                    <div class="text-sm mt-2">This page will list all data sources and their reliability scores</div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-doom-card border-t-2 border-doom-neon mt-12 neon-border">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex items-center justify-between text-sm text-gray-500">
+                <div>
+                    <span class="font-bold neon-text">Doomsday Tracker</span> •
+                    Real-time global threat monitoring with statistical forecasting
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/api-docs" class="hover:text-white transition">API Docs</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const API_BASE = '/api/v1';
+        let currentPage = 'climate';
+        let allData = {};
+
+        // Initialize dashboard
+        async function initDashboard() {
+            updateLastUpdateTime();
+            setInterval(updateLastUpdateTime, 1000);
+
+            await loadAllData();
+            setInterval(loadAllData, 30000); // Refresh every 30 seconds
+        }
+
+        // Show page
+        function showPage(pageId) {
+            currentPage = pageId;
+
+            // Hide all pages
+            document.querySelectorAll('.page-section').forEach(page => {
+                page.classList.remove('active');
+            });
+
+            // Show selected page
+            document.getElementById(`page-${pageId}`).classList.add('active');
+
+            // Update nav buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+
+        // Load all data
+        async function loadAllData() {
+            try {
+                await Promise.all([
+                    loadCategoryMetrics('climate'),
+                    loadCategoryMetrics('disease'),
+                    loadCategoryMetrics('resources'),
+                    loadCategoryMetrics('population'),
+                    loadCategoryMetrics('waste'),
+                    loadCategoryMetrics('catastrophe'),
+                    loadCategoryMetrics('natural_disasters'),
+                    loadStocks()
+                ]);
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+
+        // Load metrics for a category
+        async function loadCategoryMetrics(category) {
+            try {
+                const response = await fetch(`${API_BASE}/${category}`);
+                if (!response.ok) {
+                    console.log(`No data for category: ${category}`);
+                    return;
+                }
+
+                const data = await response.json();
+                allData[category] = data.metrics || [];
+                renderCategoryMetrics(category);
+            } catch (error) {
+                console.error(`Error loading ${category}:`, error);
+            }
+        }
+
+        // Load stocks
+        async function loadStocks() {
+            try {
+                const response = await fetch(`${API_BASE}/stocks`);
+                const data = await response.json();
+
+                const stocksDiv = document.getElementById('disease-stocks');
+                if (data.stocks && data.stocks.length > 0) {
+                    stocksDiv.innerHTML = data.stocks.map(stock => `
+                        <div class="bg-doom-card neon-border rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="font-bold text-white">${stock.symbol}</div>
+                                <div class="text-2xl ${stock.return_pct > 0 ? 'neon-text' : stock.return_pct < 0 ? 'neon-text-red' : 'text-gray-400'}">
+                                    ${stock.return_pct > 0 ? '📈' : stock.return_pct < 0 ? '📉' : '➡️'}
+                                </div>
+                            </div>
+                            <div class="text-sm text-gray-400 mb-2">${stock.company}</div>
+                            <div class="flex items-end justify-between">
+                                <div>
+                                    <div class="text-2xl font-bold text-white">$${stock.price.toFixed(2)}</div>
+                                    <div class="text-sm ${stock.return_pct > 0 ? 'neon-text' : stock.return_pct < 0 ? 'neon-text-red' : 'text-gray-400'}">
+                                        ${stock.return_pct > 0 ? '+' : ''}${stock.return_pct.toFixed(2)}%
+                                    </div>
+                                </div>
+                                <div class="text-xs text-gray-500">
+                                    7d Vol: ${(stock.volatility_7d * 100).toFixed(2)}%
+                                </div>
+                            </div>
+                            <div class="mt-2 text-xs text-gray-500">
+                                Example: This stock provides market context for disease-related metrics
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    stocksDiv.innerHTML = '<div class="text-gray-500 text-center py-4">No stock data available</div>';
+                }
+            } catch (error) {
+                console.error('Error loading stocks:', error);
+            }
+        }
+
+        // Render category metrics
+        function renderCategoryMetrics(category) {
+            const metrics = allData[category] || [];
+
+            let targetDiv;
+            if (category === 'climate') targetDiv = 'climate-metrics';
+            else if (category === 'disease') targetDiv = 'disease-metrics';
+            else if (category === 'resources') targetDiv = 'resources-metrics';
+            else if (category === 'population') targetDiv = 'population-metrics';
+            else if (category === 'waste') targetDiv = 'wastage-metrics';
+            else if (category === 'catastrophe') targetDiv = 'catastrophe-metrics';
+            else if (category === 'natural_disasters') {
+                renderNaturalDisasters(metrics);
+                return;
+            }
+
+            const div = document.getElementById(targetDiv);
+            if (!div) return;
+
+            if (metrics.length === 0) {
+                if (category === 'waste') {
+                    document.getElementById('wastage-empty').style.display = 'block';
+                }
+                return;
+            }
+
+            if (category === 'waste') {
+                document.getElementById('wastage-empty').style.display = 'none';
+            }
+
+            div.innerHTML = metrics.map(metric => {
+                const borderClass = getBorderClass(metric);
+                const textClass = getTextClass(metric);
+
+                return `
+                    <div class="metric-card bg-doom-card ${borderClass} rounded-lg p-6">
+                        <h3 class="font-bold text-white text-lg mb-3 capitalize">${metric.metric.replace(/-/g, ' ')}</h3>
+                        <div class="text-4xl font-bold ${textClass} mb-2">${formatValue(metric.value_text || metric.value)}</div>
+                        <div class="text-sm text-gray-500">${metric.unit || ''}</div>
+                        <div class="text-xs text-gray-600 mt-2">${formatTimestamp(metric.timestamp)}</div>
+                        ${metric.metadata ? renderMetadata(metric.metadata) : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render natural disasters with volcano gauges
+        function renderNaturalDisasters(metrics) {
+            const volcanoMetrics = metrics.filter(m =>
+                m.metric.includes('alert-level') || m.metric.includes('volcano')
+            );
+            const otherMetrics = metrics.filter(m =>
+                !m.metric.includes('alert-level') && !m.metric.includes('volcano')
+            );
+
+            // Render volcano gauges
+            const gaugesDiv = document.getElementById('volcano-gauges');
+            if (volcanoMetrics.length > 0) {
+                gaugesDiv.innerHTML = volcanoMetrics.map(metric => {
+                    const level = metric.value || 0;
+                    const maxLevel = 3;
+                    const percentage = (level / maxLevel) * 100;
+                    const borderClass = level >= 2 ? 'neon-border-red' : level >= 1 ? 'neon-border-orange' : 'neon-border';
+
+                    return `
+                        <div class="bg-doom-card ${borderClass} rounded-lg p-6 text-center">
+                            <h4 class="font-bold text-white mb-4 capitalize">${metric.metric.replace(/-/g, ' ')}</h4>
+                            <div class="relative w-32 h-32 mx-auto mb-4">
+                                <svg viewBox="0 0 100 100" class="transform -rotate-90">
+                                    <circle cx="50" cy="50" r="40" fill="none" class="gauge-bg"/>
+                                    <circle cx="50" cy="50" r="40" fill="none"
+                                        class="gauge-fill"
+                                        style="stroke-dasharray: ${2 * Math.PI * 40}; stroke-dashoffset: ${2 * Math.PI * 40 * (1 - percentage / 100)}; stroke: ${level >= 2 ? 'var(--neon-red)' : level >= 1 ? 'var(--neon-orange)' : 'var(--neon-green)'}"/>
+                                </svg>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <div class="text-3xl font-bold ${level >= 2 ? 'neon-text-red' : level >= 1 ? 'neon-text-orange' : 'neon-text'}">${metric.value_text || level}</div>
+                                </div>
+                            </div>
+                            <div class="text-sm text-gray-500">${formatTimestamp(metric.timestamp)}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Render other disaster metrics
+            const disastersDiv = document.getElementById('disasters-metrics');
+            disastersDiv.innerHTML = otherMetrics.map(metric => {
+                const borderClass = getBorderClass(metric);
+                const textClass = getTextClass(metric);
+
+                return `
+                    <div class="metric-card bg-doom-card ${borderClass} rounded-lg p-6">
+                        <h3 class="font-bold text-white text-lg mb-3 capitalize">${metric.metric.replace(/-/g, ' ')}</h3>
+                        <div class="text-4xl font-bold ${textClass} mb-2">${formatValue(metric.value_text || metric.value)}</div>
+                        <div class="text-sm text-gray-500">${metric.unit || ''}</div>
+                        <div class="text-xs text-gray-600 mt-2">${formatTimestamp(metric.timestamp)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Get border class based on metric thresholds
+        function getBorderClass(metric) {
+            // Special handling for NOAA solar flares
+            if (metric.metadata && metric.metadata.alert_level) {
+                const level = metric.metadata.alert_level;
+                if (level === 'CRITICAL') return 'neon-border-red pulse-slow';
+                if (level === 'HIGH') return 'neon-border-red';
+                if (level === 'ELEVATED') return 'neon-border-orange';
+                if (level === 'MODERATE') return 'neon-border-yellow';
+            }
+
+            // Climate thresholds
+            if (metric.metric === 'global-temperature-anomaly' && metric.value) {
+                if (metric.value >= 1.5) return 'neon-border-red';
+                if (metric.value >= 1.2) return 'neon-border-orange';
+                if (metric.value >= 1.0) return 'neon-border-yellow';
+            }
+
+            // Default green
+            return 'neon-border';
+        }
+
+        // Get text color class
+        function getTextClass(metric) {
+            // NOAA solar flares
+            if (metric.metadata && metric.metadata.alert_level) {
+                const level = metric.metadata.alert_level;
+                if (level === 'CRITICAL' || level === 'HIGH') return 'neon-text-red';
+                if (level === 'ELEVATED') return 'neon-text-orange';
+                if (level === 'MODERATE') return 'neon-text-yellow';
+            }
+
+            // Climate temperature
+            if (metric.metric === 'global-temperature-anomaly' && metric.value) {
+                if (metric.value >= 1.5) return 'neon-text-red';
+                if (metric.value >= 1.2) return 'neon-text-orange';
+                if (metric.value >= 1.0) return 'neon-text-yellow';
+            }
+
+            return 'neon-text';
+        }
+
+        // Render metadata
+        function renderMetadata(metadata) {
+            if (typeof metadata === 'string') {
+                try {
+                    metadata = JSON.parse(metadata);
+                } catch {
+                    return '';
+                }
+            }
+
+            let html = '<div class="mt-3 pt-3 border-t border-gray-800 text-xs text-gray-500">';
+
+            // Special rendering for NOAA solar flares
+            if (metadata.alert_level) {
+                const levelColors = {
+                    'CRITICAL': 'neon-text-red',
+                    'HIGH': 'neon-text-red',
+                    'ELEVATED': 'neon-text-orange',
+                    'MODERATE': 'neon-text-yellow',
+                    'NORMAL': 'neon-text'
+                };
+                const colorClass = levelColors[metadata.alert_level] || 'neon-text';
+
+                html += `<div class="font-bold ${colorClass} mb-1">⚠️ ${metadata.alert_level}</div>`;
+                if (metadata.x_class_probability !== null) {
+                    html += `<div>X-class: ${metadata.x_class_probability}%</div>`;
+                    html += `<div>M-class: ${metadata.m_class_probability}%</div>`;
+                    html += `<div>C-class: ${metadata.c_class_probability}%</div>`;
+                }
+            } else {
+                // Generic metadata rendering
+                for (const [key, value] of Object.entries(metadata)) {
+                    if (value !== null && value !== undefined) {
+                        html += `<div><span class="text-gray-600">${key}:</span> ${value}</div>`;
+                    }
+                }
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        // Format value
+        function formatValue(value) {
+            if (value === null || value === undefined) return 'N/A';
+
+            const num = parseFloat(value);
+            if (isNaN(num)) return value;
+
+            if (Math.abs(num) >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+            if (Math.abs(num) >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+            if (Math.abs(num) >= 1e3) return (num / 1e3).toFixed(2) + 'K';
+            if (Number.isInteger(num)) return num.toLocaleString();
+            return num.toFixed(2);
+        }
+
+        // Format timestamp
+        function formatTimestamp(timestamp) {
+            if (!timestamp) return '';
+            const date = new Date(timestamp);
+            return date.toLocaleString();
+        }
+
+        // Update last update time
+        function updateLastUpdateTime() {
+            const now = new Date();
+            document.getElementById('last-update').textContent = now.toLocaleTimeString();
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', initDashboard);
+    </script>
+</body>
+</html>

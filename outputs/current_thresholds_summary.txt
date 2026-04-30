@@ -1,0 +1,160 @@
+================================================================================
+CURRENT THRESHOLD WARNINGS ON YOUR DASHBOARD
+================================================================================
+
+Based on the live data from your system, here's what thresholds are currently
+being tracked:
+
+ACTIVE THRESHOLD WARNING:
+-------------------------
+
+1. ICE-MELT-YTD: 502 days to threshold
+   - Category: Climate
+   - Current Status: WARNING (1-2 years until critical)
+   - What it means: At current melting rate, ice loss will reach
+     200 billion tonnes in 502 days (~1.4 years)
+   - Threshold Label: "Critical Ice Loss"
+   - Why it matters: This level of ice melt would indicate severe
+     climate crisis and accelerating sea level rise
+
+
+================================================================================
+WHAT "94 DAYS TO THRESHOLD" MEANS
+================================================================================
+
+If you're seeing "94 days to threshold" on your dashboard, it means:
+
+SCENARIO 1: ICE MELT (if this was the metric)
+- Current ice melt: ~176 billion tonnes so far this year
+- Dangerous threshold: 200 billion tonnes per year
+- Remaining buffer: 24 billion tonnes
+- At current rate: Will cross threshold in 94 days
+- Action needed: CRITICAL (less than 1 year)
+
+SCENARIO 2: ANY YTD COUNTER
+- These reset January 1st each year
+- The calculation shows when the dangerous level will be reached
+- Based on your forecasting models' predictions
+- Uses worst-case scenario (steepest trend)
+
+
+================================================================================
+HOW IT WORKS
+================================================================================
+
+The system:
+
+1. Takes your current metric value
+2. Uses the 7-day forecast to calculate the trend
+3. Projects forward: "At this rate, when will we hit the threshold?"
+4. Shows the result as "X days to threshold"
+
+Formula:
+  days_to_threshold = (threshold_value - current_value) / daily_rate_of_change
+
+Color coding:
+  RED (CRITICAL):  < 365 days  (less than 1 year)
+  ORANGE (WARNING): 365-730 days (1-2 years)
+  YELLOW (CONCERN): 730-1825 days (2-5 years)
+  BLUE (MONITOR):  > 1825 days (more than 5 years)
+
+
+================================================================================
+DEFINED THRESHOLDS IN YOUR SYSTEM
+================================================================================
+
+CLIMATE:
+- CO2 emissions: 16 billion tonnes/year
+- Ice melt: 200 billion tonnes/year
+- Global temp: 1.5 degrees C warming
+- 1.5C countdown: 0 days (deadline)
+
+POPULATION:
+- World population: 10 billion people
+- Land per person: 10,000 square meters
+
+RESOURCES (COUNTDOWNS):
+- Oil: 10 years remaining
+- Natural gas: 10 years remaining
+- Water crisis: 1 year remaining
+- Fish depletion: 5 years remaining
+- Coal: 20 years remaining
+
+DISEASE:
+- AIDS deaths total: 50 million
+- Communicable diseases: 5 million/year
+
+WASTE:
+- Plastic production: 200 million tonnes/year
+- Municipal waste: 1 billion tonnes/year
+
+NATURAL DISASTERS:
+- Earthquakes: 200 in 24 hours
+
+CATASTROPHE:
+- Apophis asteroid: 0 days (impact date: April 13, 2029)
+
+
+================================================================================
+YOUR NEW METRICS (NO THRESHOLDS YET)
+================================================================================
+
+These new metrics don't have thresholds defined yet:
+
+- cancer-deaths-ytd
+- suicide-deaths-ytd
+- flu-deaths-ytd
+- amr-deaths-ytd
+- malaria-deaths-ytd
+- conflict-deaths-annual
+- countries-in-conflict
+- hottest-temperature-record
+
+Would you like me to add dangerous thresholds for these?
+
+
+================================================================================
+TO ADD THRESHOLDS FOR NEW METRICS
+================================================================================
+
+Edit this file:
+  forecasting/threshold_calculator.py
+
+Add entries to METRIC_THRESHOLDS dictionary, for example:
+
+METRIC_THRESHOLDS = {
+    # ... existing entries ...
+
+    # New disease thresholds
+    'cancer-deaths-ytd': {
+        'value': 15_000_000,  # 15 million deaths/year
+        'unit': 'deaths',
+        'direction': 'above',
+        'label': 'Cancer Death Crisis'
+    },
+    'suicide-deaths-ytd': {
+        'value': 1_000_000,  # 1 million deaths/year
+        'unit': 'deaths',
+        'direction': 'above',
+        'label': 'Mental Health Crisis'
+    },
+    # etc...
+}
+
+The system will automatically:
+- Calculate days to threshold
+- Show warnings on dashboard
+- Update daily with predictions
+- Display color-coded status badges
+
+
+================================================================================
+NEXT PREDICTION RUN
+================================================================================
+
+Thresholds update when predictions are generated:
+- Scheduled: Daily at 8:00 AM UTC
+- Manual: Run "python main.py" and wait for prediction cycle
+- Or call: GET /api/v1/predictions/summary (triggers calculation)
+
+After adding new thresholds, restart the app and wait for next prediction run.

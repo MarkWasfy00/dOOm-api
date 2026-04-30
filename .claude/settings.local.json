@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python main.py:*)",
+      "Bash(python:*)",
+      "Bash(curl:*)",
+      "Bash(pkill:*)",
+      "Bash(sqlite3:*)",
+      "Bash(dir \"C:\\Users\\markw\\Desktop\\doomsday_api\\static\")",
+      "WebSearch",
+      "Bash(powershell -Command \"Get-Content index.html | Select-String -Pattern ''function|async'' -Context 2,2 | Select-Object -First 20\")",
+      "Bash(powershell -Command \"(Get-Content index.html | Select-String -Pattern ''renderMetrics'' -Context 30,5).Line\")",
+      "Bash(more:*)",
+      "Bash(thresholds_output.txt)",
+      "Bash(dir:*)",
+      "Bash(move test_*.py tests )",
+      "Bash(move manual_threshold_test.py tests)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
